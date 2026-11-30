@@ -80,7 +80,7 @@ docker compose run --rm --build tests
 **E2E по HTTP** запускается после старта приложения и подготовки демоданных. Команда ниже запросит сохранённый пароль управляющего без вывода на экран:
 
 ```sh
-docker compose exec api sh -c 'export DEMO_PASSWORD="$(python -c "import getpass; print(getpass.getpass())")"; pytest -q examples/test_e2e.py'
+docker compose exec api pytest -qs examples/test_e2e.py
 ```
 
 Тест регистрирует отдельного гостя, создаёт отель и номер, проверяет поиск, отправляет заявку, подтверждает её как управляющий и перечитывает карточку как гость. В конце тест снимает свой отель с публикации. Его можно запускать повторно.

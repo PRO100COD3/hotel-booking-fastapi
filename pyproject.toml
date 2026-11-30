@@ -13,3 +13,6 @@ select = ["E", "F", "I"]
 
 [tool.coverage.run]
 source = ["app"]
+# SQLAlchemy переключает greenlet при асинхронных запросах к PostgreSQL.
+concurrency = ["greenlet"]
+core = "ctrace"

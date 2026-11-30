@@ -2,6 +2,7 @@
 
 import os
 from datetime import date, timedelta
+from getpass import getpass
 from uuid import uuid4
 
 import httpx
@@ -36,7 +37,10 @@ def test_booking_over_http():
             },
         )
         guest = sign_in(login, password)
-        manager = sign_in("demo_manager", os.environ["DEMO_PASSWORD"])
+        manager_password = os.getenv("DEMO_PASSWORD") or getpass(
+            "Пароль demo_manager: "
+        )
+        manager = sign_in("demo_manager", manager_password)
         hotel = call(
             "POST",
             "manager/hotels",
