@@ -1,0 +1,33 @@
+name: Проверка курсового проекта
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  compose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Первый запуск из чистой копии
+        run: docker compose up --build -d --wait
+      - name: Миграции, Ruff и функциональные тесты
+        run: docker compose run --rm tests
+      - name: Сквозной тест через HTTP
+        run: |
+          export DEMO_PASSWORD="$(openssl rand -hex 16)"
+          docker compose exec -T -e DEMO_PASSWORD api python -m app.demo
+          docker compose exec -T -e DEMO_PASSWORD api pytest -q examples/test_e2e.py
+      - name: Проверка сохранения демокаталога после перезапуска
+        run: |
+          docker compose down
+          docker compose up -d --wait
+          curl --fail --silent http://localhost:8000/api/v1/rooms | python -c 'import json, sys; assert len(json.load(sys.stdin)) == 3'
+      - name: Логи при сбое
+        if: failure()
+        run: docker compose logs --tail 100
+      - name: Остановка тестового стенда
+        if: always()
+        run: docker compose --profile test down -v

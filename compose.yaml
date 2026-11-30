@@ -1,0 +1,76 @@
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: booking
+      POSTGRES_PASSWORD: booking_local
+      POSTGRES_DB: booking
+    volumes:
+      - database:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U booking -d booking"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  api:
+    image: hotel-booking-course:local
+    build: .
+    environment:
+      DATABASE_URL: postgresql+asyncpg://booking:booking_local@db/booking
+      REDIS_URL: redis://redis:6379/0
+    volumes:
+      - keys:/keys
+    ports:
+      - "127.0.0.1:${API_PORT:-8000}:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://localhost:8000/openapi.json', timeout=3)"]
+      interval: 3s
+      timeout: 4s
+      retries: 30
+
+  test-db:
+    image: postgres:18-alpine
+    profiles: ["test"]
+    environment:
+      POSTGRES_USER: booking
+      POSTGRES_PASSWORD: booking_test
+      POSTGRES_DB: booking_test
+    tmpfs:
+      - /var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U booking -d booking_test"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  tests:
+    image: hotel-booking-course:local
+    build: .
+    profiles: ["test"]
+    environment:
+      DATABASE_URL: postgresql+asyncpg://booking:booking_test@test-db/booking_test
+      REDIS_URL: redis://redis:6379/15
+      JWT_SECRET: local-functional-test-key-for-tests-only
+    depends_on:
+      test-db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    command: ["sh", "-ec", "alembic upgrade head && alembic check && ruff check . && pytest --cov=app --cov-report=term-missing --cov-fail-under=90"]
+volumes:
+  database:
+  keys:
