@@ -1,6 +1,18 @@
 from app.services.cache import redis
 
 
+async def test_recommendations_require_login_and_paired_dates(
+    client, hotel_data, dates
+):
+    assert (await client.get("recommendations")).status_code == 401
+    result = await client.get(
+        "recommendations",
+        headers=hotel_data["guest"],
+        params={"check_in": dates["check_in"]},
+    )
+    assert result.status_code == 422
+
+
 async def test_rank_history_and_live_availability(client, hotel_data, dates):
     manager = hotel_data["manager"]
     guest = hotel_data["guest"]

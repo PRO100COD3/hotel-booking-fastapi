@@ -13,6 +13,7 @@ from app.schemas.catalog import (
     HotelInfo,
     HotelPatch,
     Page,
+    RecordId,
     RoomCreate,
     RoomInfo,
     RoomPatch,
@@ -35,18 +36,19 @@ async def add_hotel(data: HotelCreate, user: Manager, db: DB):
 
 
 @router.get("/hotels/{hotel_id}", response_model=HotelInfo)
-async def hotel_details(hotel_id: int, user: Manager, db: DB):
+async def hotel_details(hotel_id: RecordId, user: Manager, db: DB):
     return await catalog.owned_hotel(db, user.id, hotel_id)
 
 
 @router.patch("/hotels/{hotel_id}", response_model=HotelInfo)
-async def change_hotel(hotel_id: int, data: HotelPatch, user: Manager, db: DB):
+async def change_hotel(hotel_id: RecordId, data: HotelPatch, user: Manager, db: DB):
     hotel = await catalog.owned_hotel(db, user.id, hotel_id)
     return await catalog.edit(db, hotel, data)
 
 
 @router.delete("/hotels/{hotel_id}", status_code=204)
-async def hide_hotel(hotel_id: int, user: Manager, db: DB):
+async def hide_hotel(hotel_id: RecordId, user: Manager, db: DB):
+    """Скрыть отель вместе с номерами, сохранив их индивидуальные настройки."""
     hotel = await catalog.owned_hotel(db, user.id, hotel_id)
     hotel.active = False
     await db.commit()
@@ -64,18 +66,19 @@ async def add_room(data: RoomCreate, user: Manager, db: DB):
 
 
 @router.get("/rooms/{room_id}", response_model=RoomInfo)
-async def room_details(room_id: int, user: Manager, db: DB):
+async def room_details(room_id: RecordId, user: Manager, db: DB):
     return await catalog.owned_room(db, user.id, room_id)
 
 
 @router.patch("/rooms/{room_id}", response_model=RoomInfo)
-async def change_room(room_id: int, data: RoomPatch, user: Manager, db: DB):
+async def change_room(room_id: RecordId, data: RoomPatch, user: Manager, db: DB):
     room = await catalog.owned_room(db, user.id, room_id)
     return await catalog.edit(db, room, data)
 
 
 @router.delete("/rooms/{room_id}", status_code=204)
-async def hide_room(room_id: int, user: Manager, db: DB):
+async def hide_room(room_id: RecordId, user: Manager, db: DB):
+    """Снять номер с публикации и сохранить связанные с ним брони."""
     room = await catalog.owned_room(db, user.id, room_id)
     room.active = False
     await db.commit()
@@ -85,9 +88,13 @@ async def hide_room(room_id: int, user: Manager, db: DB):
 async def hotel_bookings(
     filters: Annotated[BookingFilter, Query()], user: Manager, db: DB
 ):
+    """Показать заявки по всем отелям текущего управляющего."""
     return await bookings.list_bookings(db, user.id, filters, managing=True)
 
 
 @router.patch("/bookings/{booking_id}/status", response_model=BookingInfo)
-async def decide_booking(booking_id: int, decision: Decision, user: Manager, db: DB):
+async def decide_booking(
+    booking_id: RecordId, decision: Decision, user: Manager, db: DB
+):
+    """Подтвердить или отклонить ожидающую заявку в своём отеле."""
     return await bookings.decide(db, user.id, booking_id, decision)

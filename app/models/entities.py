@@ -52,6 +52,8 @@ class Hotel(Base):
 
 
 class Room(Base):
+    """Физический номер с уникальным обозначением в пределах отеля."""
+
     __tablename__ = "rooms"
     __table_args__ = (
         UniqueConstraint("hotel_id", "number", name="uq_room_number"),
@@ -68,6 +70,8 @@ class Room(Base):
 
 
 class Booking(Base):
+    """Заявка гостя с ценой за ночь, зафиксированной в момент оформления."""
+
     __tablename__ = "bookings"
     __table_args__ = (
         CheckConstraint("check_out > check_in", name="ck_booking_dates"),
@@ -90,6 +94,8 @@ class Booking(Base):
 
 
 class RoomView(Base):
+    """Один просмотр. Повторные визиты учитываются при подсчёте популярности."""
+
     __tablename__ = "room_views"
     id: Mapped[int] = mapped_column(primary_key=True)
     guest_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)

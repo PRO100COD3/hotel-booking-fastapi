@@ -11,8 +11,10 @@ class Output(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 
+# PostgreSQL не принимает нулевой символ в текстовых столбцах.
+DatabaseText = Annotated[str, StringConstraints(pattern=r"^[^\x00]*$")]
 Name = Annotated[
-    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)
+    DatabaseText, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)
 ]
 Login = Annotated[
     str, StringConstraints(to_lower=True, pattern=r"^[a-zA-Z0-9_.-]{3,80}$")

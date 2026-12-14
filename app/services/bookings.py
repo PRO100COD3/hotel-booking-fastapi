@@ -8,6 +8,7 @@ from app.services.cache import publish_status
 
 
 def booking_query():
+    """Загрузить бронь, номер и отель одним запросом для карточки гостя."""
     return (
         select(Booking)
         .join(Booking.room)
@@ -70,6 +71,7 @@ def require_pending(booking):
 
 
 async def reschedule(db, user_id, booking_id, dates):
+    # При переносе новые даты могут пересекаться с прежними датами этой же брони.
     booking = await get_guest_booking(db, user_id, booking_id, lock=True)
     require_pending(booking)
     await reserve_dates(db, booking.room_id, dates, excluding=booking.id)
@@ -94,6 +96,7 @@ async def cancel(db, user_id, booking_id):
 
 
 async def decide(db, manager_id, booking_id, decision):
+    # Блокируем заявку до записи решения, чтобы гость не перенёс её одновременно.
     query = (
         booking_query()
         .where(Booking.id == booking_id, Hotel.manager_id == manager_id)

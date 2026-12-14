@@ -23,6 +23,7 @@ def similarity(candidate, source):
 
 
 async def rank(db, user_id):
+    """Исключить всю историю из выдачи, а для сравнения взять пять последних номеров."""
     query = (
         select(RoomView.room_id, func.max(RoomView.id).label("last_view"))
         .where(RoomView.guest_id == user_id)
@@ -64,6 +65,7 @@ async def recommend(db, user_id, stay):
         ids = await rank(db, user_id)
         await cache.store_ids(key, ids)
 
+    # Пока рейтинг хранился в кеше, номер могли забронировать или скрыть.
     query = catalog.active_rooms().where(Room.id.in_(ids))
     if stay.check_in:
         query = query.where(~catalog.occupied(stay.check_in, stay.check_out))

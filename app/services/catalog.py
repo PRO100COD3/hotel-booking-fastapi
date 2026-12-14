@@ -82,6 +82,7 @@ async def create_room(db, manager_id, data):
 
 
 async def edit(db, record, patch):
+    # PATCH меняет только переданные поля. Пропущенные значения берём из записи.
     for key, value in patch.model_dump(exclude_unset=True).items():
         setattr(record, key, value)
     await save_catalog(db)

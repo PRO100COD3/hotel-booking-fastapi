@@ -14,6 +14,7 @@ hasher = PasswordHasher()
 
 
 async def hash_password(password: str) -> str:
+    # Argon2 нагружает процессор, поэтому выполняем его вне цикла событий.
     return await run_in_threadpool(hasher.hash, password)
 
 
@@ -52,4 +53,5 @@ def new_refresh() -> str:
 
 
 def digest(token: str) -> str:
+    """Получить хеш для поиска сессии, не сохраняя исходный токен в базе."""
     return hashlib.sha256(token.encode()).hexdigest()

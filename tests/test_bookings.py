@@ -126,6 +126,24 @@ async def test_rejected_releases_room(client, hotel_data, dates):
     assert (await client.get("rooms", params=dates)).json()[0]["id"] == data["room_id"]
 
 
+async def test_oversized_ids_are_rejected(client, hotel_data, dates):
+    guest = hotel_data["guest"]
+    invalid_id = 2**31
+    data = {"room_id": invalid_id, **dates}
+    response = await client.post("bookings", headers=guest, json=data)
+    assert response.status_code == 422
+    assert (await client.get("bookings", headers=guest)).json() == []
+    assert (
+        await client.get(f"bookings/{invalid_id}", headers=guest)
+    ).status_code == 422
+    decision = await client.patch(
+        f"manager/bookings/{invalid_id}/status",
+        headers=hotel_data["manager"],
+        json={"status": "confirmed"},
+    )
+    assert decision.status_code == 422
+
+
 async def test_invalid_booking_keeps_database_empty(client, hotel_data, dates):
     guest = hotel_data["guest"]
     for changes in [

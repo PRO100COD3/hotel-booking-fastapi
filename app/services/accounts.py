@@ -48,6 +48,7 @@ async def login(db, data):
 
 
 async def rotate(db, raw):
+    """Погасить старый токен и сохранить новый в одной транзакции."""
     key = security.digest(raw)
     owner = await db.scalar(
         select(RefreshSession.user_id).where(RefreshSession.token_hash == key)
@@ -56,6 +57,7 @@ async def rotate(db, raw):
         raise security.unauthorized()
     # Смена пароля и выпуск токенов используют одну блокировку пользователя.
     await db.scalar(select(User.id).where(User.id == owner).with_for_update())
+    # Если параллельный запрос уже использовал токен, DELETE вернёт пустой результат.
     removed = await db.scalar(
         delete(RefreshSession)
         .where(

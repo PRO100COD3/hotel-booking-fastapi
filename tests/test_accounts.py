@@ -58,6 +58,13 @@ async def test_account_lifecycle(client):
         assert await db.scalar(select(RefreshSession.id)) is None
 
 
+async def test_null_character_in_name_is_rejected(client):
+    data = {**ACCOUNT, "first_name": "Али\x00са"}
+    response = await client.post("auth/register", json=data)
+    assert response.status_code == 422
+    assert (await client.post("auth/register", json=ACCOUNT)).status_code == 201
+
+
 async def test_auth_errors(client):
     assert (await client.get("users/me")).status_code == 401
     for token in [

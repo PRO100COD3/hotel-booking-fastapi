@@ -5,20 +5,23 @@ from typing import Annotated, Literal
 from pydantic import Field, StringConstraints, model_validator
 
 from app.models.entities import Status
-from app.schemas.accounts import Input, Output
+from app.schemas.accounts import DatabaseText, Input, Output
+
+# Первичные и внешние ключи в нашей схеме имеют тип PostgreSQL INTEGER.
+RecordId = Annotated[int, Field(gt=0, le=2**31 - 1)]
 
 Text = Annotated[
-    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)
+    DatabaseText, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)
 ]
 Address = Annotated[
-    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)
+    DatabaseText, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)
 ]
-Description = Annotated[str, Field(max_length=3000)]
+Description = Annotated[DatabaseText, Field(max_length=3000)]
 Number = Annotated[
-    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=30)
+    DatabaseText, StringConstraints(strip_whitespace=True, min_length=1, max_length=30)
 ]
 RoomType = Annotated[
-    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)
+    DatabaseText, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)
 ]
 Price = Annotated[Decimal, Field(gt=0, max_digits=12, decimal_places=2)]
 
@@ -58,7 +61,7 @@ class HotelInfo(Output):
 
 
 class RoomCreate(Input):
-    hotel_id: Annotated[int, Field(gt=0)]
+    hotel_id: RecordId
     number: Number
     room_type: RoomType
     price: Price
@@ -105,7 +108,8 @@ class OptionalStay(Input):
 
 class Page(Input):
     limit: int = Field(20, ge=1, le=100)
-    offset: int = Field(0, ge=0)
+    # PostgreSQL принимает OFFSET в диапазоне BIGINT.
+    offset: int = Field(0, ge=0, le=2**63 - 1)
 
 
 class RoomSearch(OptionalStay, Page):
@@ -131,7 +135,7 @@ class Stay(Input):
 
 
 class BookingCreate(Stay):
-    room_id: Annotated[int, Field(gt=0)]
+    room_id: RecordId
 
 
 class BookingInfo(Output):

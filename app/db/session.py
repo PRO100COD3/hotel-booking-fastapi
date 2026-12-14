@@ -7,5 +7,6 @@ sessions = async_sessionmaker(engine, expire_on_commit=False)
 
 
 async def get_session():
+    """Открыть сессию на один запрос и закрыть её даже при ошибке."""
     async with sessions() as session:
         yield session
